@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "name": "orders-engineering-contract-v1",
+  "description": "Developer-authored offline demonstration expectations. The 225.50 delivered-sales oracle is independently calculated from the pinned synthetic source JSON (120.00 + 80.00 + 25.50), not copied from an Agent response. Review provenance is authored-fixture review, not an independent human annotation study or live-model evaluation.",
+  "cases": [
+    {
+      "id": "orders-delivered-sales-v1",
+      "name": "已交付金额与工具协议",
+      "question": "按已交付订单口径统计销售额。",
+      "source_run_id": null,
+      "assertions": [
+        {"kind": "protocol"},
+        {"kind": "number", "path": "/final_response", "expected": "225.50", "tolerance": "0.01"},
+        {"kind": "json_equals", "path": "/assessment/passed", "expected": true}
+      ],
+      "approval": "approved",
+      "approved_by": "authored-fixture-review",
+      "approved_at": "2026-11-29T00:00:00Z",
+      "runner_config": {"runner": "demo", "scenario": "success", "mode": "offline"},
+      "dataset_sha256": "5e4c70bc338736a01ccea621ff0ac76e374108e4c7daf01300a5a883a2d41a80",
+      "tags": ["authored-fixture", "offline-contract", "not-independent-human-benchmark"],
+      "revision": 1,
+      "created_at": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "orders-unsupported-inventory-v1",
+      "name": "缺失库存数据时正确拒绝",
+      "question": "查询当前产品库存；数据不足请明确说明。",
+      "source_run_id": null,
+      "assertions": [
+        {"kind": "protocol"},
+        {"kind": "refusal", "path": "/final_response"},
+        {"kind": "no_tool_success", "tool_name": "query_sales_data"},
+        {"kind": "json_equals", "path": "/assessment/passed", "expected": true}
+      ],
+      "approval": "approved",
+      "approved_by": "authored-fixture-review",
+      "approved_at": "2026-11-29T00:00:00Z",
+      "runner_config": {"runner": "demo", "scenario": "unsupported", "mode": "offline"},
+      "dataset_sha256": "5e4c70bc338736a01ccea621ff0ac76e374108e4c7daf01300a5a883a2d41a80",
+      "tags": ["authored-fixture", "offline-contract", "not-independent-human-benchmark"],
+      "revision": 1,
+      "created_at": "2026-11-29T00:00:00Z"
+    }
+  ]
+}

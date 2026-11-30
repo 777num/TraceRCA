@@ -1,0 +1,74 @@
+name: Offline diagnostics and regression gate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      TRACERCA_ALLOW_LIVE: "false"
+      TRACERCA_ADVISOR_ENABLED: "false"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.1"
+      - name: Install core and development dependencies
+        run: uv sync --frozen --extra dev
+      - name: Static checks
+        run: |
+          uv run --frozen ruff check src tests scripts
+          uv run --frozen ruff format --check src tests scripts
+          node --check src/tracerca/static/app.js
+      - name: Run offline tests
+        run: uv run --frozen python -m pytest
+      - name: Verify current execution and storage
+        run: uv run --frozen tracerca self-check
+      - name: Baseline must pass
+        run: uv run --frozen python scripts/check_gate.py --variant baseline --report .local/baseline.json > .local-baseline-output.json
+      - name: Injected regression must fail the gate
+        run: |
+          set +e
+          uv run --frozen python scripts/check_gate.py --variant regressed --report .local/regressed.json > .local-regressed-output.json
+          gate_status=$?
+          set -e
+          if [ "$gate_status" -ne 1 ]; then
+            echo "Expected exit 1 for the deliberately regressed candidate, received $gate_status"
+            exit 1
+          fi
+      - name: Publish per-case gate report
+        if: always()
+        run: |
+          if [ -f .local/regressed.md ]; then
+            cat .local/regressed.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Keep inspectable reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-reports-${{ matrix.os }}
+          path: .local/
+          include-hidden-files: true
+          if-no-files-found: warn

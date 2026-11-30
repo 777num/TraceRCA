@@ -1,0 +1,83 @@
+name: Actual Docker build and persistence acceptance
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      TRACERCA_ALLOW_LIVE: "false"
+      TRACERCA_ADVISOR_ENABLED: "false"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Initialize inspectable acceptance report
+        run: |
+          mkdir -p reports
+          printf '%s\n' '{"status":"not_run","checks":{},"reason":"Docker acceptance has not started."}' > reports/docker-acceptance.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.1"
+      - name: Install locked core and development dependencies
+        run: uv sync --frozen --extra dev
+      - name: Build and verify the real isolated container
+        run: >-
+          uv run --frozen python scripts/verify_docker.py
+          --project-dir .
+          --port 8875
+          --report reports/docker-acceptance.json
+      - name: Publish Docker acceptance summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report_path = Path("reports/docker-acceptance.json")
+          report = json.loads(report_path.read_text()) if report_path.exists() else {"status": "missing"}
+          checks = report.get("checks", {})
+          security = checks.get("security", {})
+          gates = checks.get("cli_gates", {})
+          lines = [
+              "## Actual Docker acceptance",
+              "",
+              "Result: **" + str(report.get("status", "unknown")) + "**",
+              "",
+              "- Container healthy: " + str(checks.get("initial_health", {}).get("health", "not verified")),
+              "- Non-root UID: " + str(security.get("uid", "not verified")),
+              "- Read-only root filesystem: " + str(security.get("readonly_rootfs", "not verified")),
+              "- Baseline gate exit: " + str(gates.get("baseline", {}).get("exit_code", "not verified")),
+              "- Injected-regression gate exit: " + str(gates.get("regressed", {}).get("exit_code", "not verified")),
+              "- Restart persistence: " + str(checks.get("restart_persistence", {}).get("passed", "not verified")),
+              "- Isolated project cleanup: " + str(report.get("cleanup", {}).get("status", "not verified")),
+              "",
+              "Full command outcomes and checks are in the uploaded JSON artifact. Paid model calls are disabled.",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          PY
+      - name: Keep Docker execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/docker-acceptance.json
+          if-no-files-found: warn
+          retention-days: 14

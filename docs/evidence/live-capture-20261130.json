@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-30",
+  "scope": "One real-provider end-to-end capture, not an accuracy benchmark",
+  "sample_count": 1,
+  "provider": "deepseek",
+  "run_id": "316135caaf1f49e4a6ab9a183c63a65f",
+  "source": "live",
+  "status": "completed",
+  "task_status": "passed",
+  "rule_version": "1.1",
+  "models": {
+    "planner": {"name": "deepseek-flash", "implementation": "data_agent.runtime.models.DeepSeekChatOpenAI"},
+    "sql": {"name": "deepseek-flash", "implementation": "data_agent.runtime.models.DeepSeekChatOpenAI"}
+  },
+  "model_mode": "live",
+  "model_calls": 5,
+  "completed_calls": 5,
+  "input_tokens": 4167,
+  "output_tokens": 558,
+  "elapsed_seconds": 7.953,
+  "business_result": {"delivered_sales": "31377.76", "source": "actual SQLite query over the RelyQuery sample orders"},
+  "event_counts": {
+    "run_start": 1,
+    "state": 1,
+    "node_start": 22,
+    "model_start": 5,
+    "model_end": 5,
+    "node_end": 22,
+    "tool_start": 2,
+    "tool_end": 2,
+    "budget": 3,
+    "sql": 3,
+    "run_end": 1
+  },
+  "assessment": {
+    "version": "P1-C.2",
+    "passed": true,
+    "strict_passed": true,
+    "task_correct": true,
+    "checks": {"protocol": true, "completed": true, "database_value": true, "answer_value": true, "scope_in_answer": true},
+    "factuality": {
+      "passed": true,
+      "checks": {"status_literals_grounded": true, "no_unobserved_refund_example": true, "no_false_outer_limit_claim": true},
+      "manual_review_required": true
+    },
+    "efficiency": {
+      "passed": true,
+      "actual_route": ["get_metric_definition", "query_sales_data"],
+      "expected_route": ["get_metric_definition", "query_sales_data"]
+    },
+    "manual_review_required": true,
+    "method": "deterministic evidence/number checks; refusal text uses conservative keywords"
+  },
+  "versions": {
+    "tracerca": "0.1.0",
+    "adapter": "relyquery-capture-v1",
+    "relyquery_commit": null,
+    "source_sha256": "bfeda946657859f7eaa6cd04d81c2b84f60d3b5805799f7dbd103e1f24489e99",
+    "planner_prompt_sha256": "9ca0703a33a95b8490d0586d90be342fc1d00d476631ba10b0c3e790ad177849",
+    "sql_prompt_sha256": "b8fd2c34dd4bb7341e0838be7ed05fc67dfc6c5ea4aa1d13aec0225a4201f283",
+    "tools_sha256": "4666653c38ffb693190f31924adbe0f58fa929668a0d549693bc80f52d830b67",
+    "tracerca_source_sha256": "72dfb4fbb512e8bcde1545a51c0287273f01c76f33dc4df3fd6feaa25edf19ca"
+  },
+  "sqlite_roundtrip": true,
+  "paid_usage_note": "Actual monetary amount requires provider billing; not estimated here",
+  "passed": true,
+  "passed_scope": "Single live-provider capture, deterministic task checks and SQLite roundtrip only",
+  "not_validated": ["real_llm_advisor", "live_model_accuracy", "independent_causal_accuracy", "human_diagnosis_time", "production_capacity"]
+}

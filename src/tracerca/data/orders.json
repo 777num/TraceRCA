@@ -1,0 +1,11 @@
+{
+  "source": "TraceRCA synthetic offline fixture, not customer or production data",
+  "orders": [
+    {"order_id": "D-001", "status": "delivered", "total_amount": "120.00"},
+    {"order_id": "D-002", "status": "delivered", "total_amount": "80.00"},
+    {"order_id": "D-003", "status": "pending", "total_amount": "150.00"},
+    {"order_id": "D-004", "status": "cancelled", "total_amount": "50.00"},
+    {"order_id": "D-005", "status": "delivered", "total_amount": "25.50"},
+    {"order_id": "D-006", "status": "pending", "total_amount": "74.50"}
+  ]
+}

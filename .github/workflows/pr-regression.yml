@@ -1,0 +1,91 @@
+name: Compare approved cases on PR base and head
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version-comparison:
+    runs-on: ubuntu-latest
+    env:
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      TRACERCA_ALLOW_LIVE: "false"
+      TRACERCA_ADVISOR_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: candidate-code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: base-code
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.1"
+      - name: Select the previously reviewed case suite
+        id: suite
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/reports"
+          if [ -f base-code/src/tracerca/suite.py ] && [ -f base-code/examples/suites/orders.json ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "path=$GITHUB_WORKSPACE/base-code/examples/suites/orders.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "path=$GITHUB_WORKSPACE/candidate-code/examples/suites/orders.json" >> "$GITHUB_OUTPUT"
+            echo "Base commit predates portable suites. This run checks the candidate's explicit expectations; it cannot claim a base/head regression comparison." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Execute the base checkout
+        if: steps.suite.outputs.available == 'true'
+        working-directory: base-code
+        shell: bash
+        env:
+          SUITE_PATH: ${{ steps.suite.outputs.path }}
+        run: |
+          uv sync --frozen --extra dev
+          set +e
+          uv run --frozen tracerca suite-run "$SUITE_PATH" --label "PR base" --db "$GITHUB_WORKSPACE/reports/base.db" --report "$GITHUB_WORKSPACE/reports/base.json"
+          status=$?
+          set -e
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+      - name: Execute the candidate checkout
+        working-directory: candidate-code
+        shell: bash
+        env:
+          SUITE_PATH: ${{ steps.suite.outputs.path }}
+        run: |
+          uv sync --frozen --extra dev
+          set +e
+          uv run --frozen tracerca suite-run "$SUITE_PATH" --label "PR candidate" --db "$GITHUB_WORKSPACE/reports/candidate.db" --report "$GITHUB_WORKSPACE/reports/candidate.json"
+          status=$?
+          set -e
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+      - name: Compare actual executions from both revisions
+        if: steps.suite.outputs.available == 'true'
+        working-directory: candidate-code
+        run: uv run --frozen tracerca compare-reports ../reports/base.json ../reports/candidate.json --report ../reports/comparison.json
+      - name: Check candidate when no executable base exists
+        if: steps.suite.outputs.available != 'true'
+        working-directory: candidate-code
+        run: uv run --frozen python -c "import json,sys; r=json.load(open('../reports/candidate.json')); sys.exit(0 if r['results'] and all(x['passed'] for x in r['results']) else 1)"
+      - name: Publish comparison and execution evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -f reports/comparison.md ]; then cat reports/comparison.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-execution-comparison
+          path: reports/
+          if-no-files-found: warn

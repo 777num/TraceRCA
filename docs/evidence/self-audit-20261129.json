@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Shanghai",
+  "platform": "Windows",
+  "python": "3.12.15",
+  "standalone_locked_environment": {
+    "passed": 142,
+    "skipped": 5,
+    "skip_reason": "Optional original RelyQuery integration dependencies are not part of the standalone core",
+    "warnings": ["Starlette test client: httpx deprecation"]
+  },
+  "original_relyquery_environment": {
+    "passed": 147,
+    "paid_calls": 0,
+    "original_source_modified": false
+  },
+  "static_checks": {"ruff": "passed", "format": "passed (33 files)", "javascript_syntax": "passed"},
+  "cli_suite_roundtrip": {"export": "passed", "reexecution": "passed", "comparison": "comparable; pass"},
+  "source_revision_experiment": {
+    "summary": "revision-comparison-20261129.json",
+    "same_variant_both_processes": "baseline",
+    "base_exit": 0,
+    "candidate_exit": 1,
+    "comparison_exit": 1,
+    "scope": "Controlled edit in an isolated source copy; not a real production failure"
+  },
+  "current_server": {
+    "existing_database_preserved": true,
+    "unknown_custom_question": "unknown",
+    "known_wrong_total": "failed",
+    "rule_version": "1.1",
+    "browser_dataset_hash_prefill": "passed after fixing stale JS cache",
+    "static_cache_control": "no-store"
+  },
+  "external_validation": {
+    "docker_engine": "not_run",
+    "github_hosted_actions": "not_run",
+    "deepseek_live_capture": "not_run",
+    "real_llm_advisor": "not_run",
+    "independent_causal_accuracy": "not_measured",
+    "human_diagnosis_time": "not_measured"
+  },
+  "verdict": "Local engineering loop implemented and checked; original research-effect goals not fully validated"
+}

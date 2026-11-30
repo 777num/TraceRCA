@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-27",
+  "platform": "Windows",
+  "python": "3.12.15",
+  "standalone_locked_environment": {
+    "passed": 93,
+    "skipped": 4,
+    "skip_reason": "Optional original RelyQuery integration dependencies are not part of the standalone core",
+    "warnings": ["Starlette test client: future migration from httpx to httpx2"]
+  },
+  "original_relyquery_environment": {"passed": 97, "paid_calls": 0, "original_source_modified": false},
+  "static_checks": {"ruff": "passed", "format": "passed", "javascript_syntax": "passed"},
+  "gate_exit_codes": {"baseline": 0, "injected_regression": 1},
+  "packaging": {"wheel_built": true, "installed_into_separate_target": true, "installed_assets_and_sqlite_gate": "passed"},
+  "background_startup": "PowerShell script started hidden local server; health and persisted stats passed",
+  "browser_checks": [
+    "Create actual offline demonstration",
+    "Inspect a resolvable evidence pointer",
+    "Create a case with explicitly authored numeric expectations",
+    "Approve the current case revision",
+    "Execute three approved cases: baseline 3/3 and candidate 0/3",
+    "Compare matching manifests: three regressions",
+    "Restart and read persistent records"
+  ],
+  "external_validation": {
+    "docker_engine": "not_run",
+    "github_hosted_actions": "not_run",
+    "deepseek_live_capture": "not_run",
+    "real_llm_advisor": "not_run",
+    "independent_causal_accuracy": "not_measured",
+    "human_diagnosis_time": "not_measured"
+  }
+}

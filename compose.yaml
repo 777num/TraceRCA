@@ -1,0 +1,20 @@
+services:
+  tracerca:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      TRACERCA_DB: /data/tracerca.db
+      TRACERCA_ALLOW_LIVE: "false"
+      TRACERCA_ADVISOR_ENABLED: "false"
+    volumes:
+      - tracerca-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  tracerca-data:

@@ -1,0 +1,29 @@
+{
+  "experiment": "controlled source edit in an isolated copy; not a real production incident",
+  "execution": "two source directories and two Python processes; identical frozen cases",
+  "variant_in_both_processes": "baseline",
+  "candidate_change": "Removed delivered status filter from candidate copy only",
+  "source_fingerprints_differ": true,
+  "base_source_sha256": "72dfb4fbb512e8bcde1545a51c0287273f01c76f33dc4df3fd6feaa25edf19ca",
+  "candidate_source_sha256": "91ee4ab6953b1e48a496b17f7c158232ae1d22c5aca291c56d86ae3c2fa022ab",
+  "exit_codes": {
+    "base": 0,
+    "candidate": 1,
+    "comparison": 1
+  },
+  "comparison": {
+    "baseline_id": "d3115b3db4ca4027844ff9d22a997268",
+    "candidate_id": "5630965134634bf799cbf3bb9e3a84bd",
+    "comparable": true,
+    "reasons": [],
+    "regressions": [
+      "orders-delivered-sales-v1"
+    ],
+    "improvements": [],
+    "unchanged": [
+      "orders-unsupported-inventory-v1"
+    ],
+    "gate": "fail"
+  },
+  "passed": true
+}

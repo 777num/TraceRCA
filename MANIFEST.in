@@ -1,0 +1,14 @@
+include README.md LICENSE CONTRACT.md pyproject.toml uv.lock requirements.lock Dockerfile compose.yaml
+recursive-include src/tracerca/static *.html *.js *.css
+recursive-include src/tracerca/data *.json
+recursive-include docs *.md *.json
+recursive-include scripts *.py *.ps1
+recursive-include tests *.py
+recursive-include examples *.json *.yml
+recursive-include .github/workflows *.yml
+prune .venv
+prune .local
+prune .test-tmp
+prune build
+prune dist
+global-exclude *.py[cod] __pycache__

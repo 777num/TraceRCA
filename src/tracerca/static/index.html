@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>TraceRCA · 执行证据与回归门禁</title>
+  <link rel="stylesheet" href="/static/styles.css?v=20261129-audit">
+  <script src="/static/app.js?v=20261129-audit" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到内容</a>
+  <aside class="sidebar">
+    <a class="brand" href="#runs" aria-label="TraceRCA 首页"><span class="brand-mark">T<span>↗</span></span><span>Trace<span class="brand-accent">RCA</span><small>AGENT RELIABILITY LAB</small></span></a>
+    <div class="nav-caption">工作空间</div>
+    <nav aria-label="主导航">
+      <button class="nav-item active" data-view="runs" type="button"><span aria-hidden="true">▥</span>执行记录<span class="nav-dot"></span></button>
+      <button class="nav-item" data-view="cases" type="button"><span aria-hidden="true">▤</span>回归用例</button>
+      <button class="nav-item" data-view="evaluations" type="button"><span aria-hidden="true">⇄</span>版本评测</button>
+    </nav>
+    <div class="sidebar-note"><span class="note-mark">◈</span><strong>让每次修复留下证据</strong><p>从执行记录到诊断，再到经过审核的回归用例。</p></div>
+    <div class="sidebar-bottom"><span class="connection-dot" id="connection-dot"></span><span id="connection-label">正在连接本地服务</span><small id="app-version">v0.1.0</small></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><div class="breadcrumb">本地工作空间<span>/</span><strong id="breadcrumb-name">执行记录</strong></div><div class="environment"><span class="dot"></span><span id="environment-label">离线优先</span><a href="/docs" target="_blank" rel="noopener">API 文档 ↗</a></div></header>
+    <main id="main">
+      <div class="page-heading"><div><div class="eyebrow">OBSERVE · DIAGNOSE · VERIFY</div><h1 id="page-title">执行证据，一目了然。</h1><p id="page-description">沿执行轨迹定位异常，让已审核的验收规则持续检查每次改动。</p></div><button class="button secondary" id="refresh-button" type="button">↻ 刷新</button></div>
+      <div id="error-banner" class="error-banner" role="alert" hidden><span id="error-message"></span><button type="button" id="dismiss-error" aria-label="关闭错误提示">×</button></div>
+      <section class="stats-grid" aria-label="工作空间概览" id="stats-grid"></section>
+
+      <section id="view-runs" class="view-section">
+        <div class="action-strip"><div><span class="accent-label">本地演示</span><strong>用可复现的执行，走通诊断与回归</strong><p>脚本模型与真实 SQLite；故障注入和真实模型记录分别标记。</p></div><button type="button" class="button primary" id="seed-button">建立完整演示 <span>↗</span></button></div>
+        <div class="section-heading"><div><h2>运行记录</h2><p>成功执行与业务验收分开记录。</p></div><div class="button-row"><button class="button secondary" id="import-button" type="button">导入 JSON</button><button class="button primary" id="capture-button" type="button">＋ 采集一次运行</button></div></div>
+        <form class="filter-bar" id="filter-form"><label class="search-field"><span aria-hidden="true">⌕</span><input id="run-search" type="search" placeholder="搜索问题或运行 ID" aria-label="搜索问题或运行 ID"></label><select id="source-filter" aria-label="筛选来源"><option value="">全部来源</option><option value="offline">离线执行</option><option value="fault_injection">故障注入</option><option value="historical">历史记录</option><option value="live">真实模型</option><option value="imported">导入记录</option><option value="replay">记录回放</option></select><select id="status-filter" aria-label="筛选执行状态"><option value="">全部执行状态</option><option value="completed">执行完成</option><option value="error">执行错误</option><option value="cancelled">已取消</option><option value="running">执行中</option></select><button type="submit" class="button secondary">筛选</button></form>
+        <div class="runs-layout"><div class="panel runs-panel"><div class="panel-caption"><span id="run-count">正在读取…</span><span>最新运行优先</span></div><div id="run-list" class="run-list" aria-live="polite"></div><div class="pagination"><button id="previous-page" class="button text" type="button">← 上一页</button><span id="page-label">1</span><button id="next-page" class="button text" type="button">下一页 →</button></div></div><section class="panel detail-panel" id="run-detail" aria-label="运行详情"><div class="empty-state tall"><div class="empty-symbol">⌁</div><h3>选择一条运行记录</h3><p>在这里查看时间线、诊断依据与原始执行数据。</p></div></section></div>
+      </section>
+
+      <section id="view-cases" class="view-section" hidden><div class="section-heading"><div><h2>经过审核，才进入门禁。</h2><p>失败记录提供输入；正确行为需要独立确认。编辑后的用例重新审核。</p></div><button type="button" class="button secondary" id="refresh-cases">↻ 刷新用例</button></div><div class="panel table-panel"><table class="data-table"><thead><tr><th>用例与输入</th><th>审核状态</th><th>版本</th><th>断言</th><th>操作</th></tr></thead><tbody id="case-list"></tbody></table><div id="cases-empty" class="empty-state" hidden><div class="empty-symbol">▤</div><h3>还没有回归用例</h3><p>在运行详情点击「创建回归用例」，或建立完整演示。</p></div></div></section>
+
+      <section id="view-evaluations" class="view-section" hidden><div class="section-heading"><div><h2>比较具体变化，而不只看总分。</h2><p>只执行已审核用例；数据与用例版本不同的结果不会进行硬门禁比较。</p></div><button class="button primary" id="evaluate-button" type="button">＋ 执行回归评测</button></div><div class="panel comparison-panel"><div><h3>基线 → 候选版本</h3><p>确定性工程断言用于硬门禁；真实模型结果需要单独解释波动。</p></div><div class="comparison-controls"><label>基线<select id="baseline-select"><option value="">选择评测</option></select></label><span aria-hidden="true">→</span><label>候选<select id="candidate-select"><option value="">选择评测</option></select></label><button type="button" class="button primary" id="compare-button">比较</button></div><div id="comparison-result" aria-live="polite"></div></div><div id="evaluation-list" class="evaluation-list"></div></section>
+      <footer class="main-footer"><span>TraceRCA · 可核验的执行诊断与回归工具</span><span>观察事实 ≠ 唯一根因</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <dialog id="capture-dialog"><form id="capture-form"><div class="dialog-header"><div class="eyebrow">CAPTURE A RUN</div><h2>采集一次离线执行</h2><p>运行当前逻辑并访问真实 SQLite，不使用历史答案替代执行。</p></div><label>执行器<select id="capture-runner"><option value="demo">TraceRCA 内置演示</option><option value="relyquery">RelyQuery 集成（需服务端配置路径）</option></select></label><label>场景<select id="capture-scenario"></select></label><label>版本<select id="capture-variant"><option value="baseline">baseline · 基线逻辑</option><option value="regressed">regressed · 显式退化演示</option></select></label><label>问题（留空使用场景默认值）<input id="capture-question" maxlength="8000" placeholder="仅覆盖问题文本，离线模型仍使用预设脚本"></label><p class="inline-note">此入口始终离线。真实模型调用通过 CLI 显式授权。</p><div class="dialog-actions"><button type="button" class="button secondary" data-close="capture-dialog">取消</button><button type="submit" class="button primary">执行并采集</button></div></form></dialog>
+  <dialog id="import-dialog"><form id="import-form"><div class="dialog-header"><div class="eyebrow">IMPORT EVIDENCE</div><h2>导入已有运行记录</h2><p>导入不代表重新执行，来源和缺失字段会保留。</p></div><label>记录格式<select id="import-format"><option value="canonical">规范 TraceRun JSON</option><option value="relyquery">RelyQuery 历史实验 JSON</option></select></label><label>JSON 文件<input id="import-file" type="file" accept=".json,application/json" required></label><div class="dialog-actions"><button type="button" class="button secondary" data-close="import-dialog">取消</button><button type="submit" class="button primary">导入并诊断</button></div></form></dialog>
+  <dialog id="case-dialog" class="wide-dialog"><form id="case-form"><div class="dialog-header"><div class="eyebrow">REVIEWED EXPECTATIONS</div><h2 id="case-dialog-title">创建回归用例草稿</h2><p>请确认断言描述的是正确行为；历史错误输出不会自动成为标准答案。</p></div><label>用例名称<input id="case-name" maxlength="200" required></label><label>问题<input id="case-question" maxlength="8000" required></label><label>固定数据版本（SHA-256）<input id="case-data-hash" maxlength="64" pattern="[a-fA-F0-9]{64}" placeholder="草稿可留空，审核前填写独立确认的数据文件 hash"></label><p class="inline-note">从固定数据文件或已核验的当前执行取得 hash。更换数据应重新确认预期，不能只换 hash 以绕过失败。</p><label>断言（JSON 数组）<textarea id="case-assertions" rows="8" spellcheck="false" required></textarea></label><details class="editor-help"><summary>查看断言字段与示例</summary><p>支持 protocol、number、refusal、no_tool_success、route、json_equals、json_exists、text_contains、text_not_contains。path 使用 JSON pointer。数值预期请从独立数据计算。</p><pre>[{"kind":"protocol"},
+ {"kind":"number","path":"/final_response","expected":"请填独立计算的金额","tolerance":"0.01"}]</pre></details><label>执行器配置（JSON 对象）<textarea id="case-runner-config" rows="3" spellcheck="false" required></textarea></label><p class="inline-note" id="case-mode-note">这里只接受内置执行器与受支持配置。保存后为草稿，审核后才能评测。</p><div class="dialog-actions"><button type="button" class="button secondary" data-close="case-dialog">取消</button><button type="submit" class="button primary">保存草稿</button></div></form></dialog>
+  <dialog id="approve-dialog"><form id="approve-form"><div class="dialog-header"><div class="eyebrow">HUMAN REVIEW</div><h2>确认用例预期</h2><p id="approve-case-name"></p></div><label>审核人<input id="reviewer-name" maxlength="100" placeholder="输入你的姓名或标识" required></label><label class="checkbox-label"><input type="checkbox" id="review-confirm" required><span>我已核对输入、数据版本和断言，确认它们代表预期行为。</span></label><div class="dialog-actions"><button type="button" class="button secondary" data-close="approve-dialog">取消</button><button type="submit" class="button primary">确认并审核</button></div></form></dialog>
+  <dialog id="evaluation-dialog" class="wide-dialog"><form id="evaluation-form"><div class="dialog-header"><div class="eyebrow">RUN AN EXPERIMENT</div><h2>执行已审核的回归用例</h2><p>执行器真正重跑当前逻辑。固定模型响应验证工程契约，不代表新 Prompt 的效果。</p></div><label>评测名称<input id="evaluation-label" maxlength="200" required placeholder="例如：基线 / 修改后"></label><label>执行版本<select id="evaluation-variant"><option value="baseline">baseline · 基线逻辑</option><option value="regressed">regressed · 退化演示逻辑</option></select></label><div class="field-label">选择已审核用例</div><div id="evaluation-cases" class="checkbox-list"></div><div class="dialog-actions"><button type="button" class="button secondary" data-close="evaluation-dialog">取消</button><button type="submit" class="button primary">开始评测</button></div></form></dialog>
+</body>
+</html>
