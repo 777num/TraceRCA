@@ -7,7 +7,9 @@
 - **真实 DeepSeek 接入：单样本端到端采集通过。** 通过 RelyQuery 适配器调用 `deepseek-flash`，5 次模型请求均完成，输入／输出 Token 为 4167／558。本次已交付销售额的实际 SQLite 结果为 **31377.76**，确定性任务检查与路径检查通过，记录写入后成功回读。
 - 运行 ID 为 `316135caaf1f49e4a6ab9a183c63a65f`，单次端到端耗时 7.953 秒。此数字不是人工定位耗时、分位延迟或改进收益。
 - 这是 **1 条真实模型执行接入验证**，不构成业务准确率、模型稳定性、20+ 真实失败归因或独立因果准确率实验。`manual_review_required: true` 保留；真实 LLM 顾问与人工定位收益仍未验收。
-- **Docker、GitHub 托管工作流：待运行记录确认。** 不根据本地配置、离线脚本或待执行操作预填通过。
+- **Docker：GitHub Ubuntu 托管运行通过。** Docker Engine 29.4.2／Compose 5.1.3，Linux amd64；实际构建、HTTP health、UID 10001、只读根目录写入 EROFS、基线／退化门禁退出 0／1。重启前后均为 7 条运行、2 个用例、2 次评测，记录回读通过，验收自有容器和卷清理后均为 0。Windows 主机 Docker 仍不支持，不能称为本机容器部署通过。[运行记录](https://github.com/777num/TraceRCA/actions/runs/46376555343) · [白名单摘要](evidence/hosted-docker-20261130.json)
+- **GitHub 基础 CI：双平台通过。** 托管提交 `1c53d49e405b071a8f3fbaf5815abffd8d835cda`，Ubuntu／Windows 各为 142 passed、5 skipped、1 条保留的第三方提示；Ruff、格式、Node 语法、自检、基线和预期退化门禁均通过。[运行记录](https://github.com/777num/TraceRCA/actions/runs/46376555265) · [白名单摘要](evidence/github-actions-20261130.json)
+- **严格 PR base/head 托管比较：实际链路通过。** [验收 PR #1](https://github.com/777num/TraceRCA/pull/1) 仅改文档，验收后已关闭且未合并；base 为 `1c53d49e405b071a8f3fbaf5815abffd8d835cda`，head 为 `7616f456f36759b01369d127ce512c3de2b473d0`。两侧独立执行同一冻结套件，各 2 例通过，comparison 可比、gate pass、unchanged 2、无退化；首次缺基线的降级步骤跳过。[托管比较运行](https://github.com/777num/TraceRCA/actions/runs/46377291581) 实测的是比较链路，源码错误检出仍以本地隔离 SQL 编辑为据，不属于模型质量实验。分支合并必过设置仍需单独确认。仓库当前私有，链接需要相应权限。
 - 发布摘要仅含白名单运行字段、模型标识、计数、检查与版本指纹，不发布密钥、完整私有运行日志或环境文件。[脱敏摘要](evidence/live-capture-20261130.json) · [详细外部状态](EXTERNAL_ACCEPTANCE_2026-11-30.md)
 
 ## 最新自查（2026-11-29）
@@ -84,8 +86,9 @@ node --check src/tracerca/static/app.js
 
 | 项目 | 所需条件与报告方式 |
 |---|---|
-| Docker 镜像实际运行 | 当前待结果确认；需要 compose、health、页面与持久化的实际记录，不能仅凭 Dockerfile 标记通过 |
-| GitHub 托管 CI | 当前待运行记录确认；需保留仓库与工作流链接，本地执行相同命令不等于 GitHub Actions 已成功 |
+| Docker 镜像实际运行 | GitHub Ubuntu 实测通过；当前 Windows 主机 Docker 不支持，不表述为本机部署 |
+| GitHub 托管基础 CI | Ubuntu／Windows 双平台通过；对应提交与运行链接已保留 |
+| 严格 PR base/head 比较 | 文档改动 PR 的实际比较链路通过；两个源码版本各重跑同一套件，未走降级分支。源码缺陷检出另见本地受控编辑对照；分支必过检查需另外配置 |
 | 真实 DeepSeek 采集 | 2026-11-30 单样本接入通过，5 次模型请求均完成；不替代多样本稳定性与归因效果验证 |
 | 真实 LLM 顾问 | 显式配置后验证提供商结构、延迟和失败处理；模拟 HTTP 测试不等于服务商验收 |
 | 独立人工效果评估 | 独立样本／标签、对照与公平计时；不以开发者记住答案后的定位速度替代 |

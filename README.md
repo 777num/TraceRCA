@@ -43,7 +43,7 @@ Windows 也可在安装后执行 `./scripts/start_local.ps1`，在后台启动�
 
 [2026-11-29 自查](docs/SELF_AUDIT_2026-11-29.md) 逐项核对提案与实现：本地工程闭环已形成；真实模型效果、独立归因准确率和人工定位收益尚未完成验收。
 
-2026-11-30 新增 **1 条真实 DeepSeek 端到端采集验证**：`deepseek-flash` 完成 5 次模型请求，真实 SQLite 查询与任务检查通过，记录入库后可回读。它验证接入链路，不构成模型准确率或归因效果基准。Docker 与 GitHub 托管验收结果在取得实际记录后补充。[本次外部验收状态](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
+2026-11-30 新增 **1 条真实 DeepSeek 端到端采集验证**：`deepseek-flash` 完成 5 次模型请求，真实 SQLite 查询与任务检查通过，记录入库后可回读。它验证接入链路，不构成模型准确率或归因效果基准。另已通过 GitHub Ubuntu 上的 Docker 构建／运行／重启持久化、Ubuntu／Windows 双平台基础 CI，以及文档改动 PR 的严格 base/head 托管比较链路。[本次外部验收状态](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
 
 用户第一次阅读只需要沿着**一笔查询从正确到退化、再被门禁发现**走一遍：
 
@@ -93,7 +93,7 @@ uv run tracerca suite-run examples/suites/orders.json --label candidate --report
 uv run tracerca compare-reports .local/baseline-evaluation.json .local/candidate-evaluation.json --report .local/code-comparison.json
 ```
 
-新增的 PR 工作流将基线和候选检出到不同目录，用基线提交中已审核的同一份用例分别执行两个版本。工作流文件已提供，GitHub 托管验收当前待运行记录确认；要强制阻止合并，还需将相应工作流设为分支必过检查。跨仓库观察其他项目的 PR 仍需为目标项目配置执行环境与工作流。[最新验收状态](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
+新增的 PR 工作流将基线和候选检出到不同目录，用基线提交中已审核的同一份用例分别执行两个版本。GitHub 基础 CI 已在 Ubuntu 和 Windows 各通过 **142 项测试、跳过 5 项可选集成测试**，并通过基线／预期退化门禁、自检及静态检查。严格 base/head 工作流也已在只改文档的验收 PR 中实际执行：两侧各重跑 2 个用例，结果可比、门禁通过，未使用首次基线缺失的降级分支。这验证托管比较链路；实际源码错误检出另有本地隔离 SQL 编辑对照，不把该文档 PR 说成模型质量实验。要强制阻止合并，还需将相应工作流设为分支必过检查。跨仓库观察其他项目的 PR 仍需为目标项目配置执行环境与工作流。[基础 CI](https://github.com/777num/TraceRCA/actions/runs/46376555265) · [严格 PR 比较](https://github.com/777num/TraceRCA/actions/runs/46377291581) · [详细验收](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
 
 ## 接入原始 RelyQuery
 
@@ -129,7 +129,9 @@ tracerca capture --runner relyquery --live --provider deepseek --scenario succes
 docker compose up --build
 ```
 
-打开 http://127.0.0.1:8765。命名卷保存数据库，容器内以非 root 用户运行。镜像默认提供独立离线演示；原项目依赖不打入镜像。Docker 运行验收当前待结果确认，取得镜像构建、健康检查和持久化实测记录前不标记通过。[最新验收状态](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
+打开 http://127.0.0.1:8765。命名卷保存数据库，容器内以非 root 用户运行。镜像默认提供独立离线演示；原项目依赖不打入镜像。2026-11-30 已在 **GitHub Ubuntu／Linux amd64** 实际完成镜像构建、HTTP 健康、UID 10001、只读根目录写入拒绝、门禁退出 0／1 和卷重启持久化检查，独立验收资源清理后无残留。当前 Windows 主机的 Docker 环境仍不支持运行，因此这不是本机 Docker 部署验收。[Docker 托管运行](https://github.com/777num/TraceRCA/actions/runs/46376555343) · [详细结果](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
+
+验收仓库当前为私有：[777num/TraceRCA](https://github.com/777num/TraceRCA)。仓库与 Actions 链接需要相应访问权限；随源码提供的脱敏摘要可在本地核对。
 
 ## 设计边界与来源
 

@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-30",
+  "scope": "Hosted offline core CI on Ubuntu and Windows, plus strict base/head comparison of a documentation-only PR",
+  "status": "passed",
+  "repository": "https://github.com/777num/TraceRCA",
+  "repository_visibility": "private",
+  "commit": "1c53d49e405b071a8f3fbaf5815abffd8d835cda",
+  "local_reference_tree_sha": "482ab9975aba3b3b86e023c7cfddcd8c49bb8d2d",
+  "local_reference_tree_hash_algorithm": "Git tree SHA-1",
+  "local_code_tree_matches_hosted": true,
+  "run_url": "https://github.com/777num/TraceRCA/actions/runs/46376555265",
+  "run_id": 46376555265,
+  "matrix": [
+    {"os": "ubuntu-latest", "status": "success", "tests_passed": 142, "tests_skipped": 5, "third_party_warnings": 1},
+    {"os": "windows-latest", "status": "success", "tests_passed": 142, "tests_skipped": 5, "third_party_warnings": 1}
+  ],
+  "checks": {
+    "ruff": "passed",
+    "format": "passed",
+    "javascript_syntax": "passed",
+    "self_check": "passed",
+    "baseline_gate": {"status": "passed", "expected_exit_code": 0},
+    "deliberately_regressed_gate": {"status": "passed", "expected_exit_code": 1}
+  },
+  "skip_reason": "Optional tests requiring the original RelyQuery integration dependencies are not part of the standalone core environment",
+  "paid_model_calls": false,
+  "strict_pr_base_head_acceptance": {
+    "status": "passed",
+    "scope": "Hosted comparison pipeline, with documentation-only candidate changes; not a model-quality experiment",
+    "pull_request_url": "https://github.com/777num/TraceRCA/pull/1",
+    "pull_request_state_at_acceptance": "draft",
+    "pull_request_final_state": "closed_unmerged",
+    "run_url": "https://github.com/777num/TraceRCA/actions/runs/46377291581",
+    "run_id": 46377291581,
+    "job_id": 141707700143,
+    "base_commit": "1c53d49e405b071a8f3fbaf5815abffd8d835cda",
+    "head_commit": "7616f456f36759b01369d127ce512c3de2b473d0",
+    "base_execution": "success",
+    "candidate_execution": "success",
+    "bootstrap_fallback_step": "skipped",
+    "same_frozen_case_fingerprints": true,
+    "variant_in_both_executions": "baseline",
+    "mode_in_both_executions": "offline",
+    "base_evaluation_id": "8e8b9565f166498ab41289422aa26598",
+    "candidate_evaluation_id": "4c08f95c549b40da8c525b2b67bdd714",
+    "base_cases_passed": 2,
+    "candidate_cases_passed": 2,
+    "python_source_sha256_in_both_executions": "72dfb4fbb512e8bcde1545a51c0287273f01c76f33dc4df3fd6feaa25edf19ca",
+    "comparison": {
+      "comparable": true,
+      "gate": "pass",
+      "regressions": [],
+      "improvements": [],
+      "unchanged": ["orders-delivered-sales-v1", "orders-unsupported-inventory-v1"],
+      "reasons": []
+    },
+    "artifact": {
+      "id": 15357510008,
+      "sha256": "ed81bffcdd2a59aef91cf6eeec11f3f56c0d6461f808cfdcf491ed68a91d9847",
+      "digest_scope": "GitHub Actions artifact"
+    }
+  },
+  "branch_protection_required_checks": "not_verified",
+  "limitations": [
+    "The hosted PR changes documentation only. Actual source-defect detection was separately checked by the local controlled SQL edit.",
+    "Private repository and run URLs require access permission.",
+    "No hosted real-provider capture or real LLM advisor was included in this core CI.",
+    "Passing unit and contract tests is not a live-model or causal-attribution accuracy benchmark."
+  ]
+}
