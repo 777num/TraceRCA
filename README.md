@@ -21,7 +21,7 @@ uv sync --frozen --extra dev
 uv run --frozen tracerca serve
 ```
 
-打开 **http://127.0.0.1:8765**，点击「建立完整演示」。页面包含运行记录、诊断依据、时间线、回归用例和版本评测。API 文档位于 `/docs`。
+打开 **[http://127.0.0.1:8765](http://127.0.0.1:8765)**，点击「建立完整演示」。页面包含运行记录、诊断依据、时间线、回归用例和版本评测。API 文档位于 `/docs`。
 
 完整演示会重新执行多个场景，建立显式标记的示例用例，再比较基线和故意退化的候选版本。基线按已交付口径查询，退化版改用全部订单金额；金额由源数据独立计算的 oracle 检查。它演示门禁能发现确定性退化，**不代表真实模型准确率**。
 
@@ -129,9 +129,9 @@ tracerca capture --runner relyquery --live --provider deepseek --scenario succes
 docker compose up --build
 ```
 
-打开 http://127.0.0.1:8765。命名卷保存数据库，容器内以非 root 用户运行。镜像默认提供独立离线演示；原项目依赖不打入镜像。2026-11-30 已在 **GitHub Ubuntu／Linux amd64** 实际完成镜像构建、HTTP 健康、UID 10001、只读根目录写入拒绝、门禁退出 0／1 和卷重启持久化检查，独立验收资源清理后无残留。当前 Windows 主机的 Docker 环境仍不支持运行，因此这不是本机 Docker 部署验收。[Docker 托管运行](https://github.com/777num/TraceRCA/actions/runs/46376555343) · [详细结果](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
+打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)。命名卷保存数据库，容器内以非 root 用户运行。镜像默认提供独立离线演示；原项目依赖不打入镜像。2026-11-30 已在 **GitHub Ubuntu／Linux amd64** 实际完成镜像构建、HTTP 健康、UID 10001、只读根目录写入拒绝、门禁退出 0／1 和卷重启持久化检查，独立验收资源清理后无残留。当前 Windows 主机的 Docker 环境仍不支持运行，因此这不是本机 Docker 部署验收。[Docker 托管运行](https://github.com/777num/TraceRCA/actions/runs/46376555343) · [详细结果](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
 
-验收仓库当前为私有：[777num/TraceRCA](https://github.com/777num/TraceRCA)。仓库与 Actions 链接需要相应访问权限；随源码提供的脱敏摘要可在本地核对。
+项目源码与验收工作流已公开：[777num/TraceRCA](https://github.com/777num/TraceRCA)。随源码提供的脱敏摘要可在本地核对。
 
 ## 设计边界与来源
 
