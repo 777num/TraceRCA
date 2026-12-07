@@ -1,145 +1,204 @@
 # TraceRCA
 
-**Agent 执行证据、规则诊断与经过审核的回归门禁。**
+**面向 Agent 开发者的执行轨迹观测、证据诊断与回归验证工具。**
 
-把一次失败连接成一条可检查的链路：
+[![CI](https://github.com/777num/TraceRCA/actions/workflows/ci.yml/badge.svg)](https://github.com/777num/TraceRCA/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.12%2B-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-```text
-执行 / 导入 → 结构化轨迹 → 诊断与证据 → SQLite
-                                 ↓
-                 预期断言 → 人工审核 → 重新执行 → 基线差异 → CI
-```
+把模型输入输出、工具调用和业务断言放在同一条检查链路中：查看一次执行发生了什么，沿证据定位异常，再用经过审核的用例验证后续改动。
 
-内置演示使用**脚本模型 + 真实只读 SQLite 查询**，无需 API Key。RelyQuery 通过可选适配器接入，两个项目各自保留职责。项目不把执行成功当作业务成功，也不把一个错误码包装成唯一根因。
+[快速开始](#quick-start) · [工作流程](#workflow) · [回归门禁](#regression) · [接入项目](#integration) · [验证记录](#validation) · [文档](#documentation)
 
-## 从这里开始
+## 什么时候用它
 
-Python 3.12+，推荐使用 uv。在仓库根目录执行：
+Agent 返回了一个格式正确的金额，SQL 也执行成功，但它统计的是全部订单，而用户问的是**已交付订单销售额**。
 
-```powershell
+TraceRCA 的内置演示围绕这个问题，提供三种检查视角：
+
+| 你想知道什么 | 在 TraceRCA 中查看什么 |
+|---|---|
+| 哪一步发生了偏差？ | 模型收到的上下文、生成的 SQL、工具返回值与最终回答 |
+| 判断异常的依据是什么？ | 规则诊断、命中的证据路径，以及数据口径和执行协议检查 |
+| 修改后是否仍然正确？ | 独立定义预期，审核用例，真实重跑基线与候选版本，比较通过与失败的变化 |
+
+输入可以是内置场景的新执行、适配器采集的运行，或导入的历史记录；输出包括可浏览的执行轨迹、带证据的诊断、回归用例和 JSON / Markdown 比较报告。
+
+## 核心能力
+
+| 能力 | 实现方式 |
+|---|---|
+| **执行观测** | 采集模型与工具事件、父子 span 和时间信息，保存到 SQLite；支持检索、分页、时间线与 JSON 导出 |
+| **证据诊断** | 从模型、上下文、工具、编排、数据五个维度检查异常，以 JSON Pointer 关联原始证据，区分观察事实与待验证假设 |
+| **审核用例** | 从运行创建草稿，显式填写独立预期；人工审核后才能评测，编辑用例会撤销审核状态 |
+| **回归比较** | 重新执行当前逻辑，固定用例与数据版本，逐项比较基线和候选；可比的离线结果支持 CI 门禁 |
+| **本地工作台** | FastAPI + 无构建步骤的 Web 界面，支持 CLI、HTTP API 与 Docker；可选 LLM 顾问默认关闭 |
+
+<a id="quick-start"></a>
+## 快速开始
+
+需要 **Python 3.12+** 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。
+
+```bash
+git clone https://github.com/777num/TraceRCA.git
+cd TraceRCA
 uv sync --frozen --extra dev
 uv run --frozen tracerca serve
 ```
 
-打开 **[http://127.0.0.1:8765](http://127.0.0.1:8765)**，点击「建立完整演示」。页面包含运行记录、诊断依据、时间线、回归用例和版本评测。API 文档位于 `/docs`。
+打开 **[http://127.0.0.1:8765](http://127.0.0.1:8765)**，点击 **「建立完整演示」**。
 
-完整演示会重新执行多个场景，建立显式标记的示例用例，再比较基线和故意退化的候选版本。基线按已交付口径查询，退化版改用全部订单金额；金额由源数据独立计算的 oracle 检查。它演示门禁能发现确定性退化，**不代表真实模型准确率**。
+演示默认使用**脚本模型 + 真实只读 SQLite 查询**，无需 API Key。它会执行场景、建立示例用例并比较基线与故意退化的候选版本，便于完整体验观测到回归验证的过程。
 
-没有 uv 时：
+建议依次查看：
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m tracerca.cli serve
-```
+1. **执行记录**：选择一条失败运行，查看工具调用、SQL 与最终回答。
+2. **诊断证据**：展开命中的证据路径，确认业务口径或调用协议哪里不一致。
+3. **回归用例**：检查示例断言、预期值、数据版本及审核状态。
+4. **版本评测**：比较基线与退化候选，查看哪些用例从通过变成失败。
 
-Linux/macOS 的解释器路径对应 `.venv/bin/python`。安装依赖需要可用的包源或本地缓存。服务默认仅监听本机，数据保存到 `.tracerca/tracerca.db`；重启后历史记录仍可查询。
+数据默认保存在 `.tracerca/tracerca.db`，重启后仍可查看。API 文档位于 [http://127.0.0.1:8765/docs](http://127.0.0.1:8765/docs)。
 
-Windows 也可在安装后执行 `./scripts/start_local.ps1`，在后台启动本地服务；日志和 PID 写入 `.local`。`uv.lock` 固定开发环境，`requirements.lock` 从同一锁文件导出并用于 Docker 的带 hash 依赖安装。
+### Docker
 
-## 先理解一条主线
+在仓库根目录运行：
 
-第一次接触请先读 **[我们究竟做了什么](docs/WHAT_WE_BUILT.md)**，用一条金额查询理解使用者、输入、输出和当前边界。
-
-[2026-11-29 自查](docs/SELF_AUDIT_2026-11-29.md) 逐项核对提案与实现：本地工程闭环已形成；真实模型效果、独立归因准确率和人工定位收益尚未完成验收。
-
-2026-11-30 新增 **1 条真实 DeepSeek 端到端采集验证**：`deepseek-flash` 完成 5 次模型请求，真实 SQLite 查询与任务检查通过，记录入库后可回读。它验证接入链路，不构成模型准确率或归因效果基准。另已通过 GitHub Ubuntu 上的 Docker 构建／运行／重启持久化、Ubuntu／Windows 双平台基础 CI，以及文档改动 PR 的严格 base/head 托管比较链路。[本次外部验收状态](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
-
-用户第一次阅读只需要沿着**一笔查询从正确到退化、再被门禁发现**走一遍：
-
-**[必须理解的主线](docs/MAINLINE.md)** → [分层阅读与调试](docs/READING.md) → [简历追问与回答边界](docs/INTERVIEW.md)。
-
-它们链接实际源码函数，并给出可亲手修改的练习。无需先读完整仓库。
-
-## 已实现的模块
-
-| 模块 | 行为 |
-|---|---|
-| 采集与导入 | 采集模型、工具、节点和 SQL 事件；保存父子 span、时间戳和消息；导入 RelyQuery 历史记录时保留采集缺口 |
-| 持久化 | SQLite 原子保存运行及事件索引，支持检索、分页、导出和重启后查询 |
-| 规则诊断 | 模型 / 上下文 / 工具 / 编排 / 数据五个检查维度；区分观察与假设，保留验证需求；提供可解析 JSON pointer 证据；尚无通用因果验证流程 |
-| 可选 LLM 顾问 | 生成待验证假设，检查引用是否合法，不能改写规则验收结论；默认关闭 |
-| 回放 | 查看历史时间线、复制已记录响应并重新诊断、重新执行当前内置执行器；未实现 checkpoint 续跑或固定响应驱动的整图重执行 |
-| 回归用例 | 从源记录创建草稿，独立编辑预期断言，审核后才能执行；编辑会撤销审核 |
-| 回归门禁 | 真正重跑当前逻辑，比较用例、数据与执行方式；不可比结果不做硬判断，真实模型结果仅作提示 |
-| 本地面板与 CLI | 无 CDN / npm 运行依赖的中文页面、FastAPI 接口、JSON / Markdown 门禁报告 |
-
-内置场景包括：正确查询、正确拒绝、静默口径错误、工具异常、预算终止、调用 ID 不匹配、上下文缺字段、Schema 快照不一致、失败后恢复。故障注入与普通离线执行分开标记。
-
-## 用命令行验证门禁
-
-```powershell
-uv run tracerca self-check
-uv run tracerca benchmark-demo --report .local/benchmark.json
-uv run tracerca gate-demo --variant baseline --report .local/baseline.json
-uv run tracerca gate-demo --variant regressed --report .local/regressed.json
-```
-
-两条 `gate-demo` 命令预期退出码分别为 **0**、**1**，后者故意引入退化。`gate-demo` 未指定 `--db` 时使用独立临时数据库，不依赖页面里已有的结果。门禁报告同时输出 JSON 和 Markdown。`benchmark-demo` 实际重跑 9 个 SQLite 场景并加入一个受控缺证样本，诊断标签与来源在报告中明确标记。
-
-```powershell
-uv run python -m pytest
-uv run ruff check src tests scripts
-```
-
-GitHub Actions 包含离线测试、静态检查、基线门禁和预期失败门禁验证；它不会调用付费模型。[验证方式与限制](docs/VALIDATION.md)
-
-`gate-demo` 是门禁机制演示。实际改版可用版本化的审核用例文件分别执行旧版和新版，再比较报告：
-
-```powershell
-uv run tracerca suite-run examples/suites/orders.json --label baseline --report .local/baseline-evaluation.json
-# 修改代码后使用新进程运行；长驻服务需要重启，避免旧模块缓存。
-uv run tracerca suite-run examples/suites/orders.json --label candidate --report .local/candidate-evaluation.json
-uv run tracerca compare-reports .local/baseline-evaluation.json .local/candidate-evaluation.json --report .local/code-comparison.json
-```
-
-新增的 PR 工作流将基线和候选检出到不同目录，用基线提交中已审核的同一份用例分别执行两个版本。GitHub 基础 CI 已在 Ubuntu 和 Windows 各通过 **142 项测试、跳过 5 项可选集成测试**，并通过基线／预期退化门禁、自检及静态检查。严格 base/head 工作流也已在只改文档的验收 PR 中实际执行：两侧各重跑 2 个用例，结果可比、门禁通过，未使用首次基线缺失的降级分支。这验证托管比较链路；实际源码错误检出另有本地隔离 SQL 编辑对照，不把该文档 PR 说成模型质量实验。要强制阻止合并，还需将相应工作流设为分支必过检查。跨仓库观察其他项目的 PR 仍需为目标项目配置执行环境与工作流。[基础 CI](https://github.com/777num/TraceRCA/actions/runs/46376555265) · [严格 PR 比较](https://github.com/777num/TraceRCA/actions/runs/46377291581) · [详细验收](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
-
-## 接入原始 RelyQuery
-
-RelyQuery 原项目无需修改；适配器通过回调和现有模型 / 数据库接口接入。**本项目不依赖、不计入 `relyquery-agent-p0` 的成果。**
-
-先准备包含原项目依赖的 Python 环境，再在该环境安装 TraceRCA，或按[集成说明](docs/OPERATIONS.md)设置源码路径：
-
-```powershell
-$env:TRACERCA_RELYQUERY_PATH = "C:\path\to\relyquery-agent"
-tracerca capture --runner relyquery --scenario success
-tracerca capture --runner relyquery --scenario failure
-```
-
-两条命令默认离线，使用原项目的模型脚本，业务工具、SQL 子图和 SQLite 仍真实执行。页面的采集窗口也可选择 RelyQuery 执行器。
-
-历史记录可以导入，导入不会补造历史上没有采集的模型输入或 span：
-
-```powershell
-tracerca import path\to\experiment.json --format relyquery
-```
-
-真实模型仅通过显式授权的 CLI 使用：
-
-```powershell
-tracerca capture --runner relyquery --live --provider deepseek --scenario success
-```
-
-此命令会调用提供商并产生费用，需按 RelyQuery 自身方式配置凭据。HTTP 采集入口始终离线。2026-11-30 已单独完成一次真实 `deepseek-flash` 采集：已交付销售额查询结果 **31377.76**，任务及路径检查通过，`manual_review_required` 标记仍保留。真实 LLM 顾问尚未运行，也没有据此推导真实模型稳定性或归因准确率。[脱敏单样本摘要](docs/evidence/live-capture-20261130.json) · [配置、CLI 与 API](docs/OPERATIONS.md)
-
-## Docker
-
-```sh
+```bash
 docker compose up --build
 ```
 
-打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)。命名卷保存数据库，容器内以非 root 用户运行。镜像默认提供独立离线演示；原项目依赖不打入镜像。2026-11-30 已在 **GitHub Ubuntu／Linux amd64** 实际完成镜像构建、HTTP 健康、UID 10001、只读根目录写入拒绝、门禁退出 0／1 和卷重启持久化检查，独立验收资源清理后无残留。当前 Windows 主机的 Docker 环境仍不支持运行，因此这不是本机 Docker 部署验收。[Docker 托管运行](https://github.com/777num/TraceRCA/actions/runs/46376555343) · [详细结果](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)
+访问同一个本地地址。Compose 使用非 root 用户、只读根文件系统和命名数据卷；默认仅绑定本机，镜像内包含独立演示，不包含 RelyQuery 的依赖环境。
 
-项目源码与验收工作流已公开：[777num/TraceRCA](https://github.com/777num/TraceRCA)。随源码提供的脱敏摘要可在本地核对。
+<a id="workflow"></a>
+## 工作流程
 
-## 设计边界与来源
+```mermaid
+flowchart LR
+    A[执行采集或历史导入] --> B[结构化轨迹]
+    B --> C[规则诊断与证据]
+    B --> D[创建用例草稿]
+    E[业务定义与源数据] --> F[独立填写预期断言]
+    D --> F
+    F --> G[人工审核]
+    G --> H[真实重跑当前逻辑]
+    H --> I[基线比较与门禁]
+```
 
-- 规则命中表示可观测事实或验收异常，不自动证明唯一因果根因。Schema 不一致和注入名称都不能直接当作因果 ground truth。
-- 正确拒绝可以通过业务验收；一次工具失败后恢复，不应被当作最终任务失败。
-- 固定响应回放不调用模型 / 工具 / SQL，也不等于 LangGraph checkpoint 续跑。验证新 Prompt 的效果需要独立真实模型实验。
-- 样例断言是项目演示的预置审核标准；真实失败不能直接把错误答案复制成期望答案。
-- 默认是单用户本地开发交付，不包含多租户身份隔离、生产运维、通用沙箱或高可用方案。
-- 本项目不宣称“5 分钟定位”、真实归因准确率、生产流量或无法验证的性能收益。
+运行记录说明“实际发生了什么”，用例断言定义“应该发生什么”。预期值需要从业务规则或源数据独立确认，不能直接把当前 Agent 的回答当作标准答案。
 
-TraceRCA 是独立实现的采集适配、诊断与回归工具。可选被观测对象 RelyQuery 基于 [eosho/langchain_data_agent](https://github.com/eosho/langchain_data_agent) 二次开发；其上游 SQL 子图保留原项目署名，不能作为 TraceRCA 的原创成果。[架构与边界](docs/ARCHITECTURE.md)
+内置金额场景从源数据计算已交付销售额，再检查 Agent 的实际结果；退化版故意去掉订单状态过滤。用户创建的用例只有通过审核才能进入评测，评测保留当时的用例快照，后续编辑不会改写历史结果。
+
+实现细节见 [架构说明](docs/ARCHITECTURE.md)，创建、审核和导出用例见 [操作文档](docs/OPERATIONS.md#从记录到审核用例)。
+
+<a id="regression"></a>
+## 运行回归门禁
+
+下面两条命令分别检查正常候选和故意退化的候选：
+
+```bash
+uv run --frozen tracerca gate-demo --variant baseline --report .local/baseline.json
+uv run --frozen tracerca gate-demo --variant regressed --report .local/regressed.json
+```
+
+| 命令 | 报告中的 `comparison.gate` | 用例变化 | 退出码 |
+|---|---|---|---|
+| `--variant baseline` | `pass` | 2 项保持通过 | `0` |
+| `--variant regressed` | `fail` | 2 项由通过变为失败 | `1` |
+
+**第二条命令退出 `1` 是预期结果**：它表示门禁检出了注入的退化。无法进行有效比较时退出 `2`。
+
+每次运行同时生成 JSON 和同名 Markdown 报告，例如 `.local/regressed.json` 与 `.local/regressed.md`。后者包含逐用例的 `Baseline`、`Candidate` 和 `Change` 表格，报告开头为：
+
+```markdown
+# TraceRCA regression gate
+
+Gate: **fail**
+```
+
+未指定 `--db` 时，`gate-demo` 使用隔离的临时数据库，不影响工作台里的运行记录。
+
+### 比较真实代码版本
+
+故障注入用于快速体验；比较实际代码改动时，使用同一份已审核套件，在基线和候选代码环境中分别执行 `suite-run`，再用 `compare-reports` 比较报告。
+
+仓库提供 [订单示例套件](examples/suites/orders.json) 和 [PR 回归工作流](.github/workflows/pr-regression.yml)。工作流分别检出 base/head，用基线提交的冻结套件执行检查；操作步骤见 [冻结用例与源码版本比较](docs/OPERATIONS.md#冻结用例与真实源码版本比较)。要把结果设为合并条件，还需在 GitHub 分支规则中配置必过检查。
+
+<a id="integration"></a>
+## 接入自己的项目
+
+### 通用采集与 LangChain callback
+
+[TraceCollector](src/tracerca/capture.py) 支持用 `emit()` 手动记录业务事件，也可作为 LangChain callback 采集模型、工具与链路事件。接入已有 LangChain / LangGraph 执行器时，安装可选依赖：
+
+```bash
+uv sync --frozen --extra dev --extra langchain
+```
+
+把 callback 传给你已有的 `agent`，其中 `inputs` 为该执行器接受的输入：
+
+```python
+from tracerca.capture import TraceCollector
+
+collector = TraceCollector()
+result = agent.invoke(inputs, config={"callbacks": [collector]})
+events = collector.snapshot()
+```
+
+采集器返回内存中的事件；将其填入 [TraceRun](src/tracerca/models.py) 的 `events` 字段后，可通过 JSON 导入或 `POST /api/runs` 保存到工作台。规范导入标记为 `imported`，诊断范围取决于实际提供的上下文、消息和业务验收信息，字段说明见 [API 文档](docs/OPERATIONS.md#api-与状态)。
+
+### RelyQuery 适配器
+
+可选的 [RelyQuery](https://github.com/777num/relyquery-agent) 适配器支持历史 JSON 导入，以及在配置好 RelyQuery 依赖的环境中采集当前执行：
+
+```bash
+uv run --frozen tracerca import path/to/experiment.json --format relyquery
+```
+
+当前执行适配器依赖 RelyQuery 的 `src/data_agent/main_graph/graph.py` 及相关运行接口，接入前需确认源码与依赖兼容；安装和配置见 [接入说明](docs/OPERATIONS.md#接入-relyquery-的两种方式)。
+
+相关项目中，[RelyAssist](https://github.com/777num/relyassist) 面向版本感知知识问答，RelyQuery 面向数据查询与可靠工具调用，TraceRCA 负责执行观测和回归验证。各仓库独立安装，集成方式以对应文档和接口版本为准。
+
+<a id="validation"></a>
+## 验证与开发
+
+仓库已保存以下验证记录，完整范围与证据见 [验证说明](docs/VALIDATION.md) 和 [2026-11-30 验证记录](docs/EXTERNAL_ACCEPTANCE_2026-11-30.md)。
+
+| 验证范围 | 已有结果 |
+|---|---|
+| Ubuntu / Windows CI | 各 **142 passed、5 skipped**；5 项为可选 RelyQuery 集成测试，独立环境不执行 |
+| 离线业务回归 | 基线通过，故意退化返回失败；检查实际 SQLite 执行、业务断言和报告生成 |
+| Linux Docker | 构建、健康检查、非 root 运行、只读根文件系统、数据持久化及门禁退出码通过 |
+| PR base/head 比较 | 文档改动 PR 已走通两版本独立执行与报告比较链路 |
+| 真实模型采集 | 保存了 1 条 DeepSeek 执行记录，包含 5 次模型请求，验证采集、持久化与回读链路 |
+
+本地开发检查：
+
+```bash
+uv run --frozen python -m pytest
+uv run --frozen ruff check src tests scripts
+uv run --frozen tracerca self-check
+```
+
+`self-check` 在临时目录中验证正常与退化两种门禁结果；默认测试和演示不会调用付费模型 API。
+
+## 使用边界
+
+- **诊断提供可检查的线索**：规则命中和可选 LLM 建议不等于证明唯一因果根因；单条真实模型记录也不代表模型准确率或归因准确率。
+- **比较需要一致的条件**：用例定义、数据版本或执行模式不兼容时，报告会标记不可比；真实模型结果只作为建议，不作为确定性离线门禁。
+- **重跑从当前逻辑开始**：支持固定记录重新诊断和当前执行器重跑，不提供 Agent checkpoint 续跑。
+- **面向单用户本地开发**：默认绑定本机，不提供多租户权限、生产高可用或通用代码沙箱。
+
+<a id="documentation"></a>
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [项目说明](docs/WHAT_WE_BUILT.md) | 适用问题、概念和完整使用示例 |
+| [架构设计](docs/ARCHITECTURE.md) | 采集、诊断、存储与回归模块 |
+| [配置与操作](docs/OPERATIONS.md) | 环境变量、CLI、API、适配器与备份 |
+| [验证记录](docs/VALIDATION.md) | 测试范围、可复现步骤与历史证据 |
+| [源码阅读](docs/READING.md) | 从入口到核心模块的阅读顺序 |
+
+## 许可证与致谢
+
+本项目采用 [MIT License](LICENSE)。RelyQuery 适配器接入的数据查询链路源自 [eosho/langchain_data_agent](https://github.com/eosho/langchain_data_agent) 及 RelyQuery 的后续实现；上游代码与依赖遵循各自的许可证。
